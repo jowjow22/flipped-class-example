@@ -1,0 +1,46 @@
+services:
+  spark-master:
+    image: apache/spark:3.5.0           # official Spark image — pick tag you want
+    container_name: spark-master
+    hostname: spark-master
+    command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.master.Master"]
+    environment:
+      - SPARK_MASTER_HOST=spark-master
+      - SPARK_MASTER_PORT=7077
+      - SPARK_MASTER_WEBUI_PORT=8080
+    ports:
+      - "7077:7077"   # port for Spark master (for clients / worker registration)
+      - "8080:8080"   # Spark Master UI — you can monitor your tasks here
+    volumes:
+      - ./src:/opt/src   # mount your local project folder (code + data) into container
+
+  spark-worker:
+    image: apache/spark:3.5.0
+    container_name: spark-worker
+    hostname: spark-worker
+    depends_on:
+      - spark-master
+    command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.worker.Worker", "spark://spark-master:7077"]
+    environment:
+      # Optional: configure resources
+      - SPARK_WORKER_CORES=1
+      - SPARK_WORKER_MEMORY=1G
+    # Optionally expose worker UI (if you care about per-worker metrics)
+    ports:
+      - "8081:8081"
+    volumes:
+      - ./src:/opt/src
+
+  spark-run:
+    image: apache/spark:3.5.0
+    container_name: spark-run
+    depends_on:
+      - spark-master
+      - spark-worker
+    # Use the same code/data folder
+    volumes:
+      - ./src:/opt/src
+    ports:
+      - "4040:4040"   # Spark Application UI
+    # Keep container alive so we can exec into it
+    entrypoint: ["/bin/bash", "-c", "tail -f /dev/null"]
