@@ -37,6 +37,5 @@ def main():
     print("=== RDD contents ===")
     print(rdd.collect())
     # Stop the SparkSession
-    spark.stop()
 
 main()
